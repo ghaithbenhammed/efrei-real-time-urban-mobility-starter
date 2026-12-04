@@ -38,7 +38,14 @@ def get_current_weather(
     except ValueError as exc:
         raise WeatherAPIError("La réponse Open-Meteo n'est pas un JSON valide.") from exc
 
+    if not isinstance(payload, dict):
+        raise WeatherAPIError("Format JSON météo inattendu.")
+
     current = payload.get("current")
+
     if not isinstance(current, dict):
-        raise WeatherAPIError("Le champ 'current' est absent de la réponse météo.")
+        raise WeatherAPIError(
+            "Le champ 'current' est absent ou invalide."
+        )
+
     return payload

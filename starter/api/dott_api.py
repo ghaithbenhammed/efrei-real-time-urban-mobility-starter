@@ -80,11 +80,20 @@ def get_feed(feed_name: str) -> dict[str, Any]:
 def get_vehicles() -> list[dict[str, Any]]:
     """Retourne la liste des véhicules libres géolocalisés."""
     payload = get_feed("free_bike_status")
-    vehicles = payload.get("data", {}).get("bikes", [])
+    data = payload.get("data")
+
+    if not isinstance(data, dict):
+        raise GBFSError("Le champ data est absent ou invalide.")
+
+    vehicles = data.get("bikes")
+
     if not isinstance(vehicles, list):
         raise GBFSError("Le champ data.bikes est absent ou invalide.")
-    return vehicles
 
+    if any(not isinstance(vehicle, dict) for vehicle in vehicles):
+        raise GBFSError("Un véhicule possède une structure invalide.")
+
+    return vehicles
 
 def get_station_information() -> list[dict[str, Any]]:
     """Retourne les informations de stations/points virtuels publiés par Dott."""

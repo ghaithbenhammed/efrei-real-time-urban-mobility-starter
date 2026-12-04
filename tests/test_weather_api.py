@@ -52,3 +52,53 @@ def test_weather_missing_current(monkeypatch):
 
     with pytest.raises(weather_api.WeatherAPIError):
         weather_api.get_current_weather()
+# Tests complémentaires de robustesse
+
+import requests
+
+
+def test_weather_network_error(monkeypatch):
+    def fail(*args, **kwargs):
+        raise requests.ConnectionError("Connexion impossible")
+
+    monkeypatch.setattr(weather_api.requests, "get", fail)
+
+    with pytest.raises(weather_api.WeatherAPIError):
+        weather_api.get_current_weather()
+
+
+def test_weather_invalid_json(monkeypatch):
+    class InvalidResponse(FakeResponse):
+        def json(self):
+            raise ValueError("JSON invalide")
+
+    monkeypatch.setattr(
+        weather_api.requests,
+        "get",
+        lambda *args, **kwargs: InvalidResponse(None),
+    )
+
+    with pytest.raises(weather_api.WeatherAPIError):
+        weather_api.get_current_weather()
+
+
+@pytest.mark.parametrize("payload", [[], None, "invalid"])
+def test_weather_invalid_payload(monkeypatch, payload):
+    monkeypatch.setattr(
+        weather_api.requests,
+        "get",
+        lambda *args, **kwargs: FakeResponse(payload),
+    )
+
+    with pytest.raises(weather_api.WeatherAPIError):
+        weather_api.get_current_weather()
+
+
+def test_weather_timeout(monkeypatch):
+    def fail(*args, **kwargs):
+        raise requests.Timeout("Délai dépassé")
+
+    monkeypatch.setattr(weather_api.requests, "get", fail)
+
+    with pytest.raises(weather_api.WeatherAPIError):
+        weather_api.get_current_weather()
