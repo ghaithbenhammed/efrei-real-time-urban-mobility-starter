@@ -1,0 +1,51 @@
+name: urban-mobility-ci
+
+services:
+  jenkins:
+    image: real-time-sales-devops-tp-jenkins:latest
+    container_name: urban-mobility-jenkins
+    restart: unless-stopped
+
+    group_add:
+      - "${DOCKER_GID}"
+
+    ports:
+      - "127.0.0.1:8081:8080"
+
+    environment:
+      JAVA_OPTS: "-Xms256m -Xmx512m"
+
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+
+    mem_limit: 1g
+    cpus: 2.0
+
+  sonarqube:
+    image: sonarqube:community
+    container_name: urban-mobility-sonarqube
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:9000:9000"
+
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+      SONAR_WEB_JAVAOPTS: "-Xms128m -Xmx512m"
+      SONAR_CE_JAVAOPTS: "-Xms128m -Xmx512m"
+      SONAR_SEARCH_JAVAOPTS: "-Xms512m -Xmx512m"
+
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+
+    mem_limit: 2304m
+    cpus: 2.0
+
+volumes:
+  jenkins_home:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:
