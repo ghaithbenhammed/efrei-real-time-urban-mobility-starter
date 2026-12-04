@@ -27,33 +27,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-  etl:
-    build:
-      context: .
-      dockerfile: Dockerfile
 
-    image: urban-mobility-etl:0.2.0
-    restart: unless-stopped
-
-    env_file:
-      - .env
-
-    environment:
-      POSTGRES_HOST: postgres
-      POSTGRES_PORT: 5432
-      CASSANDRA_HOST: cassandra
-      CASSANDRA_PORT: 9042
-
-    command: ["python", "-m", "data_pipeline.worker"]
-
-    depends_on:
-      postgres:
-        condition: service_healthy
-      cassandra:
-        condition: service_healthy
-
-    mem_limit: 512m
-    cpus: 1.0
   cassandra:
     image: cassandra:4.1
     restart: unless-stopped
@@ -83,6 +57,84 @@ services:
       timeout: 15s
       retries: 10
       start_period: 90s
+
+  etl:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: urban-mobility-etl:0.2.0
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      CASSANDRA_HOST: cassandra
+      CASSANDRA_PORT: "9042"
+
+    command: ["python", "-m", "data_pipeline.worker"]
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      cassandra:
+        condition: service_healthy
+
+    mem_limit: 512m
+    cpus: 1.0
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+
+    image: urban-mobility-backend:0.1.0
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      CASSANDRA_HOST: cassandra
+      CASSANDRA_PORT: "9042"
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      cassandra:
+        condition: service_healthy
+
+    mem_limit: 512m
+    cpus: 1.0
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+
+    image: urban-mobility-frontend:0.1.0
+    restart: unless-stopped
+
+    environment:
+      API_URL: http://backend:8000
+
+    ports:
+      - "127.0.0.1:8501:8501"
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+    mem_limit: 768m
+    cpus: 1.0
 
 volumes:
   postgres_data:

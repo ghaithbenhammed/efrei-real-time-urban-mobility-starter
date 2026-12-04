@@ -40,6 +40,7 @@ pipeline {
                             python -m pytest \
                                 --cov=starter \
                                 --cov=data_pipeline \
+                                --cov=backend \
                                 --cov-report=term-missing \
                                 --cov-report=xml:coverage.xml \
                                 --cov-fail-under=80 \
