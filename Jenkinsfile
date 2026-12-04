@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -10,7 +11,7 @@ pipeline {
 
     environment {
         SONAR_HOST_URL = 'http://sonarqube:9000'
-        IMAGE_NAME = 'urban-mobility-etl'
+        DOCKER_NAMESPACE = 'ghaithbhh'
     }
 
     triggers {
@@ -23,6 +24,13 @@ pipeline {
             steps {
                 git branch: 'dev',
                     url: 'https://github.com/ghaithbenhammed/efrei-real-time-urban-mobility-starter.git'
+
+                script {
+                    env.IMAGE_TAG = sh(
+                        script: 'git rev-parse --short HEAD',
+                        returnStdout: true
+                    ).trim()
+                }
 
                 sh 'git log -1 --oneline'
             }
@@ -41,6 +49,7 @@ pipeline {
                                 --cov=starter \
                                 --cov=data_pipeline \
                                 --cov=backend \
+                                --cov=frontend \
                                 --cov-report=term-missing \
                                 --cov-report=xml:coverage.xml \
                                 --cov-fail-under=80 \
@@ -78,26 +87,65 @@ pipeline {
 
         stage('Docker Build') {
             steps {
-                script {
-                    env.IMAGE_TAG = sh(
-                        script: 'git rev-parse --short HEAD',
-                        returnStdout: true
-                    ).trim()
-                }
-
                 sh '''
                     docker build \
-                        -t "$IMAGE_NAME:$IMAGE_TAG" \
+                        -t "$DOCKER_NAMESPACE/urban-mobility-etl:$IMAGE_TAG" \
+                        .
+
+                    docker build \
+                        -f backend/Dockerfile \
+                        -t "$DOCKER_NAMESPACE/urban-mobility-backend:$IMAGE_TAG" \
+                        .
+
+                    docker build \
+                        -f frontend/Dockerfile \
+                        -t "$DOCKER_NAMESPACE/urban-mobility-frontend:$IMAGE_TAG" \
                         .
                 '''
             }
         }
 
-        stage('Verify Image') {
+        stage('Docker Hub Publish') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+
+                        export DOCKER_CONFIG="$(mktemp -d)"
+                        trap 'docker logout >/dev/null 2>&1 || true; rm -rf "$DOCKER_CONFIG"' EXIT
+
+                        printf '%s' "$DOCKER_TOKEN" | \
+                            docker login \
+                                -u "$DOCKER_USER" \
+                                --password-stdin
+
+                        docker push "$DOCKER_NAMESPACE/urban-mobility-etl:$IMAGE_TAG"
+
+                        docker push "$DOCKER_NAMESPACE/urban-mobility-backend:$IMAGE_TAG"
+
+                        docker push "$DOCKER_NAMESPACE/urban-mobility-frontend:$IMAGE_TAG"
+                    '''
+                }
+            }
+        }
+
+        stage('Verify Published Images') {
             steps {
                 sh '''
-                    docker image inspect \
-                        "$IMAGE_NAME:$IMAGE_TAG"
+                    for component in etl backend frontend
+                    do
+                        image="$DOCKER_NAMESPACE/urban-mobility-$component:$IMAGE_TAG"
+
+                        docker manifest inspect "$image" > /dev/null
+
+                        echo "Verified: $image"
+                    done
                 '''
             }
         }
@@ -117,11 +165,11 @@ pipeline {
         }
 
         success {
-            echo 'CI pipeline completed successfully.'
+            echo "CI and Docker Hub publication successful: ${env.IMAGE_TAG}"
         }
 
         failure {
-            echo 'CI pipeline blocked: check the failed stage.'
+            echo 'Pipeline blocked: check the failed stage.'
         }
     }
 }
