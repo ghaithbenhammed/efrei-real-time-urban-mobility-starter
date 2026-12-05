@@ -9,6 +9,15 @@ pipeline {
         timeout(time: 30, unit: 'MINUTES')
     }
 
+
+    parameters {
+        booleanParam(
+            name: 'DEPLOY_KUBERNETES',
+            defaultValue: false,
+            description: 'Deploy published images to the configured Kubernetes cluster'
+        )
+    }
+
     environment {
         SONAR_HOST_URL = 'http://sonarqube:9000'
         DOCKER_NAMESPACE = 'ghaithbhh'
@@ -148,6 +157,68 @@ pipeline {
                 '''
             }
         }
+
+        stage('Deploy Kubernetes') {
+            when {
+                expression { params.DEPLOY_KUBERNETES }
+            }
+            steps {
+                withCredentials([
+                    file(
+                        credentialsId: 'kubernetes-kubeconfig',
+                        variable: 'KUBECONFIG'
+                    )
+                ]) {
+                    sh '''
+                        set -eu
+                        set +x
+
+                        command -v kubectl >/dev/null
+
+                        kubectl get namespace urban-mobility
+
+                        for component in etl backend frontend
+                        do
+                            kubectl set image deployment/$component                                 $component="$DOCKER_NAMESPACE/urban-mobility-$component:$IMAGE_TAG"                                 -n urban-mobility
+                        done
+
+                        for component in etl backend frontend
+                        do
+                            kubectl rollout status deployment/$component                                 -n urban-mobility --timeout=300s
+                        done
+                    '''
+                }
+            }
+        }
+
+        stage('Verify Kubernetes Deployment') {
+            when {
+                expression { params.DEPLOY_KUBERNETES }
+            }
+            steps {
+                withCredentials([
+                    file(
+                        credentialsId: 'kubernetes-kubeconfig',
+                        variable: 'KUBECONFIG'
+                    )
+                ]) {
+                    sh '''
+                        set -eu
+
+                        kubectl get deployments,statefulsets,pods,svc,pvc                             -n urban-mobility
+
+                        for component in etl backend frontend
+                        do
+                            kubectl get deployment "$component"                                 -n urban-mobility                                 -o jsonpath='{.spec.template.spec.containers[0].image}' |
+                                grep -F "$DOCKER_NAMESPACE/urban-mobility-$component:$IMAGE_TAG"
+                        done
+
+                        kubectl exec -n urban-mobility deployment/backend --                             python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=15).read().decode())"
+                    '''
+                }
+            }
+        }
+
     }
 
     post {
@@ -164,7 +235,7 @@ pipeline {
         }
 
         success {
-            echo "CI and Docker Hub publication successful: ${env.IMAGE_TAG}"
+            echo "Pipeline successful (deployment depends on DEPLOY_KUBERNETES): ${env.IMAGE_TAG}"
         }
 
         failure {
