@@ -66,7 +66,7 @@ def show_distribution(data, title, key):
     figure.update_layout(
         showlegend=False,
         height=330,
-        margin=dict(l=20, r=20, t=55, b=20),
+        margin={"l": 20, "r": 20, "t": 55, "b": 20},
     )
 
     st.plotly_chart(

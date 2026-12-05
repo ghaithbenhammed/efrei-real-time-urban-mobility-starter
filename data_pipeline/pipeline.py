@@ -121,7 +121,7 @@ def main():
         return 0
 
     except (GBFSError, WeatherAPIError, ValueError) as exc:
-        logger.error("Échec du pipeline : %s", exc)
+        logger.exception("Échec du pipeline : %s", exc)
         return 1
 
 

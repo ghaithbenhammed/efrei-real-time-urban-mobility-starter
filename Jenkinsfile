@@ -44,12 +44,11 @@ pipeline {
                         -w "$WORKSPACE" \
                         python:3.12-slim \
                         sh -c "
-                            pip install --no-cache-dir -r requirements.txt &&
+                            pip install --no-cache-dir -r requirements.txt -r frontend/requirements-python.txt &&
                             python -m pytest \
-                                --cov=starter \
-                                --cov=data_pipeline \
-                                --cov=backend \
-                                --cov=frontend \
+                                --cov=. \
+                                --cov-config=.coveragerc \
+                                --cov-branch \
                                 --cov-report=term-missing \
                                 --cov-report=xml:coverage.xml \
                                 --cov-fail-under=80 \

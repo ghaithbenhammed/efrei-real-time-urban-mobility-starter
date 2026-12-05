@@ -15,6 +15,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 logger = logging.getLogger(__name__)
+EMPTY_COLLECTION_ERROR = "Collecte vide : stockage annulé."
 
 COLUMNS = (
     "bike_id",
@@ -65,7 +66,7 @@ def vehicle_rows(df):
 def build_metrics(df):
     """Calcule les indicateurs métier d'une collecte."""
     if df.empty:
-        raise ValueError("Collecte vide : stockage annulé.")
+        raise ValueError(EMPTY_COLLECTION_ERROR)
 
     return (
         to_native(df["ingested_at"].iloc[0]),
@@ -139,7 +140,7 @@ def save_postgres(df):
 def save_cassandra(df):
     """Enregistre les snapshots historiques."""
     if df.empty:
-        raise ValueError("Collecte vide : stockage annulé.")
+        raise ValueError(EMPTY_COLLECTION_ERROR)
 
     hosts = os.getenv(
         "CASSANDRA_HOST", "localhost"
@@ -208,7 +209,7 @@ def save_cassandra(df):
 def save_data(df):
     """Persiste une collecte dans les deux bases."""
     if df.empty:
-        raise ValueError("Collecte vide : stockage annulé.")
+        raise ValueError(EMPTY_COLLECTION_ERROR)
 
     save_cassandra(df)
     save_postgres(df)

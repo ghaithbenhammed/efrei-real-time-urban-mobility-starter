@@ -193,11 +193,10 @@ def serialize_history_row(row):
         if isinstance(value, Date):
             result[key] = str(value)
 
-        elif isinstance(value, datetime):
-            if value.tzinfo is None:
-                result[key] = value.replace(
-                    tzinfo=timezone.utc
-                )
+        elif isinstance(value, datetime) and value.tzinfo is None:
+            result[key] = value.replace(
+                tzinfo=timezone.utc
+            )
 
     return result
 

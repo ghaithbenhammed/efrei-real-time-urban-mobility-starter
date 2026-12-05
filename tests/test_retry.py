@@ -109,10 +109,14 @@ def test_weather_retryable():
 
 
 def test_invalid_attempts():
+    operation = Mock()
+
     with pytest.raises(ValueError):
-        call_with_retry(Mock(), attempts=0)
+        call_with_retry(operation, attempts=0)
 
 
 def test_invalid_delay():
+    operation = Mock()
+
     with pytest.raises(ValueError):
-        call_with_retry(Mock(), initial_delay=-1)
+        call_with_retry(operation, initial_delay=-1)

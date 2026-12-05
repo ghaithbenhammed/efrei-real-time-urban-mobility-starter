@@ -98,8 +98,10 @@ def test_build_metrics(fleet):
 
 
 def test_metrics_empty():
+    df = pd.DataFrame()
+
     with pytest.raises(ValueError, match="Collecte vide"):
-        build_metrics(pd.DataFrame())
+        build_metrics(df)
 
 
 def test_metrics_critical_threshold(fleet):
@@ -199,8 +201,10 @@ def test_save_postgres(fleet):
 
 
 def test_postgres_empty():
+    df = pd.DataFrame()
+
     with pytest.raises(ValueError):
-        save_postgres(pd.DataFrame())
+        save_postgres(df)
 
 
 def test_postgres_failure(fleet):
@@ -263,8 +267,10 @@ def test_save_cassandra(fleet, monkeypatch, level, expected):
 
 
 def test_cassandra_empty():
+    df = pd.DataFrame()
+
     with pytest.raises(ValueError):
-        save_cassandra(pd.DataFrame())
+        save_cassandra(df)
 
 
 def test_cassandra_connection_failure(fleet):
@@ -321,8 +327,10 @@ def test_save_data(fleet):
 
 
 def test_save_data_empty():
+    df = pd.DataFrame()
+
     with pytest.raises(ValueError):
-        save_data(pd.DataFrame())
+        save_data(df)
 
 
 def test_save_data_cassandra_failure(fleet):

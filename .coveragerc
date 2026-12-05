@@ -1,0 +1,14 @@
+
+[run]
+branch = True
+relative_files = True
+source = .
+
+[report]
+include =
+    starter/*
+    data_pipeline/*
+    backend/*
+    frontend/*
+show_missing = True
+fail_under = 80
