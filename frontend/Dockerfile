@@ -10,7 +10,7 @@ WORKDIR /app
 
 COPY frontend/requirements-python.txt .
 
-RUN pip install --no-cache-dir -r requirements.txt \
+RUN pip install --no-cache-dir -r requirements-python.txt \
     && useradd --create-home appuser
 
 COPY frontend/ ./frontend/
