@@ -1,0 +1,50 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cassandra-init
+  namespace: urban-mobility
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 600
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: cassandra-init
+          image: cassandra:4.1
+          command:
+            - /bin/bash
+            - -ec
+          args:
+            - |
+              echo "Waiting for Cassandra nodes..."
+
+              for node in 0 1 2; do
+                until cqlsh \
+                  cassandra-${node}.cassandra.urban-mobility.svc.cluster.local \
+                  9042 -e "DESCRIBE KEYSPACES"; do
+                  sleep 10
+                done
+              done
+
+              echo "Initializing keyspace with RF=3..."
+
+              cqlsh cassandra-0.cassandra.urban-mobility.svc.cluster.local \
+                9042 -f /scripts/init.cql
+
+              echo "Cassandra initialization completed."
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: init-script
+              mountPath: /scripts
+              readOnly: true
+      volumes:
+        - name: init-script
+          configMap:
+            name: cassandra-init

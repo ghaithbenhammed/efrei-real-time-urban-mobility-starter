@@ -25,3 +25,11 @@ Thumbs.db
 *.log
 output/
 snapshots/
+
+# Secrets Kubernetes locaux
+k8s/*secret*.yaml
+!k8s/02-secret.example.yaml
+
+# Secrets Kubernetes locaux
+k8s/*secret*.yaml
+!k8s/02-secret.example.yaml

@@ -1,0 +1,17 @@
+apiVersion: v1
+data:
+  init.cql: "CREATE KEYSPACE IF NOT EXISTS urban_mobility\r\nWITH replication = {\r\n
+    \   'class': 'NetworkTopologyStrategy',\r\n    'datacenter1': 3\r\n}\r\nAND durable_writes
+    = true;\r\n\r\n\r\nCREATE TABLE IF NOT EXISTS urban_mobility.vehicle_history (\r\n
+    \   bike_id TEXT,\r\n    snapshot_day DATE,\r\n    ingested_at TIMESTAMP,\r\n\r\n
+    \   vehicle_type_id TEXT,\r\n    lat DOUBLE,\r\n    lon DOUBLE,\r\n    battery_pct
+    DOUBLE,\r\n    range_km DOUBLE,\r\n    battery_status TEXT,\r\n\r\n    is_disabled
+    BOOLEAN,\r\n    is_reserved BOOLEAN,\r\n    is_available BOOLEAN,\r\n\r\n    last_reported
+    TIMESTAMP,\r\n    data_age_seconds DOUBLE,\r\n\r\n    weather_at TIMESTAMP,\r\n
+    \   temperature_c DOUBLE,\r\n    humidity_pct DOUBLE,\r\n    precipitation_mm
+    DOUBLE,\r\n    wind_speed_kmh DOUBLE,\r\n\r\n    PRIMARY KEY ((bike_id, snapshot_day),
+    ingested_at)\r\n)\r\nWITH CLUSTERING ORDER BY (ingested_at DESC);"
+kind: ConfigMap
+metadata:
+  name: cassandra-init
+  namespace: urban-mobility

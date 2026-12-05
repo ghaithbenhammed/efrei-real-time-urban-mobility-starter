@@ -1,0 +1,26 @@
+apiVersion: v1
+data:
+  01-init.sql: "CREATE TABLE IF NOT EXISTS vehicles_current (\r\n    bike_id TEXT
+    PRIMARY KEY,\r\n    vehicle_type_id TEXT NOT NULL,\r\n    lat DOUBLE PRECISION
+    NOT NULL,\r\n    lon DOUBLE PRECISION NOT NULL,\r\n\r\n    battery_pct DOUBLE
+    PRECISION\r\n        CHECK (battery_pct BETWEEN 0 AND 100),\r\n\r\n    range_km
+    DOUBLE PRECISION\r\n        CHECK (range_km >= 0),\r\n\r\n    battery_status TEXT
+    NOT NULL\r\n        CHECK (battery_status IN (\r\n            'critical', 'low',
+    'good', 'unknown'\r\n        )),\r\n\r\n    is_disabled BOOLEAN,\r\n    is_reserved
+    BOOLEAN,\r\n    is_available BOOLEAN,\r\n\r\n    last_reported TIMESTAMPTZ,\r\n
+    \   ingested_at TIMESTAMPTZ NOT NULL,\r\n    data_age_seconds DOUBLE PRECISION,\r\n\r\n
+    \   weather_at TIMESTAMPTZ,\r\n    temperature_c DOUBLE PRECISION,\r\n    humidity_pct
+    DOUBLE PRECISION,\r\n    precipitation_mm DOUBLE PRECISION,\r\n    wind_speed_kmh
+    DOUBLE PRECISION\r\n);\r\n\r\nCREATE INDEX IF NOT EXISTS idx_vehicles_battery\r\nON
+    vehicles_current (battery_pct);\r\n\r\nCREATE INDEX IF NOT EXISTS idx_vehicles_availability\r\nON
+    vehicles_current (is_available);\r\n\r\nCREATE INDEX IF NOT EXISTS idx_vehicles_type\r\nON
+    vehicles_current (vehicle_type_id);\r\n\r\n\r\nCREATE TABLE IF NOT EXISTS fleet_metrics
+    (\r\n    ingested_at TIMESTAMPTZ PRIMARY KEY,\r\n    total_vehicles INTEGER NOT
+    NULL,\r\n    available_vehicles INTEGER NOT NULL,\r\n    disabled_vehicles INTEGER
+    NOT NULL,\r\n    reserved_vehicles INTEGER NOT NULL,\r\n    critical_vehicles
+    INTEGER NOT NULL,\r\n    unknown_availability INTEGER NOT NULL,\r\n    avg_battery_pct
+    DOUBLE PRECISION,\r\n    avg_range_km DOUBLE PRECISION\r\n);"
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: urban-mobility

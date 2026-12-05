@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: urban-mobility-config
+  namespace: urban-mobility
+data:
+  APP_ENV: "production"
+  LOG_LEVEL: "INFO"
+
+  WEATHER_LATITUDE: "48.8566"
+  WEATHER_LONGITUDE: "2.3522"
+
+  POSTGRES_DB: "urban_mobility"
+  POSTGRES_USER: "mobility"
+  POSTGRES_HOST: "postgres"
+  POSTGRES_PORT: "5432"
+
+  CASSANDRA_HOST: "cassandra"
+  CASSANDRA_PORT: "9042"
+  CASSANDRA_KEYSPACE: "urban_mobility"
+  CASSANDRA_REPLICATION_FACTOR: "3"
+  CASSANDRA_CONSISTENCY: "QUORUM"
+
+  INGESTION_INTERVAL_SECONDS: "300"
+  API_URL: "http://backend:8000"
